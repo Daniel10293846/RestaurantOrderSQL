@@ -108,7 +108,7 @@ def revenue_by_restaurant(conn):
         JOIN order_items oi ON oi.order_id = o.id
         JOIN menu_items mi ON mi.id = oi.menu_item_id
         JOIN restaurants r ON r.id = o.restaurant_id
-        WHERE o.status = "delivered"
+        WHERE o.status = 'delivered'
         GROUP BY r.id
         ORDER BY revenue_pence DESC
         """
@@ -127,3 +127,23 @@ def update_status(conn, order_id, new_status):
             (new_status, order_id)
         )
     return (cur.rowcount > 0)
+
+
+def average_order_value(conn):
+    avg_order_value = conn.execute(
+        """
+        WITH step1 AS (
+            SELECT r.name as restaurant, r.id as r_id, SUM(mi.price_pence * oi.quantity) as revenue_pence
+            FROM orders o
+            JOIN order_items oi ON oi.order_id = o.id
+            JOIN menu_items mi ON mi.id = oi.menu_item_id
+            JOIN restaurants r ON r.id = o.restaurant_id
+            GROUP BY o.id
+        )
+        SELECT restaurant, AVG(revenue_pence) as avg_order_value
+        FROM step1
+        GROUP BY r_id
+        ORDER BY avg_order_value DESC
+        """
+    )
+    return [dict(r) for r in avg_order_value.fetchall()]

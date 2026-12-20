@@ -32,3 +32,4 @@ pytest -v
 | GET | /stats/top-restaurants?limit=3 | Restaurants ranked by order count |
 | GET | /stats/revenue | Delivered revenue per restaurant |
 | PATCH | /orders/{id}/status | Update an order's status |
+| GET | /stats/average-order-value | Average order value per restaurant |

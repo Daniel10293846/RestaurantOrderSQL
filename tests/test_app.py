@@ -61,3 +61,10 @@ def test_update_status(client):
     assert res.status_code == 200
     assert client.get("/orders/4").get_json()["status"] == "preparing"
     assert client.patch("/orders/999/status", json={"status": "preparing"}).status_code == 404
+
+
+def test_average_order_value(conn):
+    avg_order_value = {r["restaurant"]: r["avg_order_value"] for r in queries.average_order_value(conn)}
+    assert avg_order_value["Dragon Noodle Bar"] == (1150 + 1300 + 2300 + 1950) / 3.0
+    assert avg_order_value["Pizza Piazza"] == (999 + 450) / 1.0
+    assert avg_order_value["Curry Corner"] == (1850.0) / 1.0

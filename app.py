@@ -70,6 +70,10 @@ def create_app(db_path="orders.db"):
             return jsonify(error="order not found"), 404
         return jsonify(order_id=order_id, status=body["status"])
 
+    @app.get("/stats/average_order_value")
+    def average_order_value():
+        return jsonify(queries.average_order_value(conn()))
+
     return app
 
 
