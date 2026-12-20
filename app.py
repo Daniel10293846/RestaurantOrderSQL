@@ -74,6 +74,10 @@ def create_app(db_path="orders.db"):
     def average_order_value():
         return jsonify(queries.average_order_value(conn()))
 
+    @app.get("/orders/deliver-time")
+    def deliver_time():
+        return jsonify(queries.deliver_time(conn()))
+
     return app
 
 

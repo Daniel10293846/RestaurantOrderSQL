@@ -117,15 +117,26 @@ def revenue_by_restaurant(conn):
 
 
 def update_status(conn, order_id, new_status):
-    with conn:
-        cur = conn.execute(
-            """
-            UPDATE orders
-            SET status = ?
-            WHERE id = ?
-            """,
-            (new_status, order_id)
-        )
+    if (new_status == 'delivered'): 
+        with conn:
+            cur = conn.execute(
+                """
+                UPDATE orders
+                SET status = ?, delivered_at = (datetime('now'))
+                WHERE id = ?
+                """,
+                (new_status, order_id)
+            )
+    else:
+        with conn:
+            cur = conn.execute(
+                """
+                UPDATE orders
+                SET status = ?
+                WHERE id = ?
+                """,
+                (new_status, order_id)
+            )
     return (cur.rowcount > 0)
 
 
@@ -147,3 +158,13 @@ def average_order_value(conn):
         """
     )
     return [dict(r) for r in avg_order_value.fetchall()]
+
+def deliver_time(conn):
+    deliver_time = conn.execute(
+        """
+        SELECT o.created_at as creation_time, o.delivered_at as delivered_time
+        FROM orders o
+        """
+    )
+    return [dict(r) for r in deliver_time.fetchall()]
+

@@ -31,7 +31,8 @@ CREATE TABLE orders (
     restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
     status        TEXT NOT NULL DEFAULT 'placed'
                   CHECK (status IN ('placed', 'preparing', 'on_the_way', 'delivered')),
-    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    delivered_at  TEXT DEFAULT NULL
 );
 
 CREATE TABLE order_items (
