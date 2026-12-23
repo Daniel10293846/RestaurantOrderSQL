@@ -41,6 +41,8 @@ Starting the app rebuilds `orders.db` from `schema.sql` and `seed.sql`, so you a
 | GET | /stats/revenue | Revenue per restaurant from delivered orders |
 | GET | /stats/average_order_value | Average order value per restaurant |
 | GET | /orders/deliver-time | Creation and delivery time of each order |
+| GET | /pow/challenge?difficulty=4 | A proof-of-work challenge (see below) |
+| GET | /pow-demo | Browser demo that solves a challenge and places an order |
 
 ### Example: place an order
 
@@ -55,6 +57,25 @@ Response (`201 Created`):
 ```json
 {"order_id": 6}
 ```
+
+## Bot protection: proof of work
+
+When started with `python app.py`, placing an order requires a solved
+**proof-of-work** challenge, a CAPTCHA alternative that needs no puzzle for the user.
+
+1. The client asks `GET /pow/challenge` for a random salt and a difficulty.
+2. It searches for a number `nonce` so that `SHA-256(salt + nonce)` starts with
+   `difficulty` zero hex digits. That takes about `16 ** difficulty` attempts.
+3. It sends the solution with the order. The server checks it with a single hash.
+
+Challenges are signed with an HMAC, so a client can't lower the difficulty or
+extend the expiry, and each solution can only be used once.
+
+Open http://127.0.0.1:5000/pow-demo to watch your browser solve a challenge, or run
+`python benchmark_pow.py` to measure solve times at each difficulty.
+
+Limitation: used challenges are remembered in memory, so they reset when the
+server restarts and aren't shared between several servers.
 
 ## Database
 

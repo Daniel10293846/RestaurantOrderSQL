@@ -6,11 +6,15 @@ from flask import Flask, jsonify, request, g
 
 import queries
 from db import get_connection, init_db
+from pow import ProofOfWork
 
 
-def create_app(db_path="orders.db"):
+def create_app(db_path="orders.db", require_pow=False, pow_difficulty=4):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path
+    app.config["REQUIRE_POW"] = require_pow        # placing an order needs a solved challenge
+    app.config["POW_DIFFICULTY"] = pow_difficulty  # minimum number of leading zero hex digits
+    pow_checker = ProofOfWork()
 
     def conn():
         if "conn" not in g:
@@ -29,9 +33,24 @@ def create_app(db_path="orders.db"):
     def restaurants():
         return jsonify(queries.list_restaurants(conn(), request.args.get("area")))
 
+    @app.get("/pow/challenge")
+    def pow_challenge():
+        # Clients may pick a difficulty (handy for experiments), but orders reject anything below the minimum.
+        difficulty = request.args.get("difficulty", app.config["POW_DIFFICULTY"], type=int)
+        difficulty = max(1, min(difficulty, 6))
+        return jsonify(pow_checker.create_challenge(difficulty))
+
+    @app.get("/pow-demo")
+    def pow_demo():
+        return app.send_static_file("pow_demo.html")
+
     @app.post("/orders")
     def place_order():
         body = request.get_json(silent=True) or {}
+        if app.config["REQUIRE_POW"]:
+            ok, reason = pow_checker.verify(body.get("pow"), app.config["POW_DIFFICULTY"])
+            if not ok:
+                return jsonify(error=f"proof of work rejected: {reason}"), 403
         try:
             order_id = queries.create_order(
                 conn(), body["customer_id"], body["restaurant_id"], body["items"]
@@ -83,4 +102,4 @@ def create_app(db_path="orders.db"):
 
 if __name__ == "__main__":
     init_db("orders.db")  # recreates the sample database each time you start
-    create_app().run(debug=True)
+    create_app(require_pow=True).run(debug=True)  # orders need a solved challenge; try /pow-demo

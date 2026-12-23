@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proof-of-work order demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; line-height: 1.5; }
+  pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; }
+  button, select { font-size: 1rem; padding: 4px 10px; }
+</style>
+</head>
+<body>
+<h1>Proof-of-work order demo</h1>
+<p>Before an order is accepted, your browser must find a number (a <em>nonce</em>) so that
+SHA-256(salt + nonce) starts with N zero hex digits. Each extra zero makes it about 16 times harder.</p>
+<p>
+  <label>Difficulty:
+    <select id="difficulty">
+      <option>1</option><option>2</option><option>3</option>
+      <option selected>4</option><option>5</option><option>6</option>
+    </select>
+  </label>
+  <button id="go">Solve and place order</button>
+</p>
+<pre id="log"></pre>
+<script>
+const logBox = document.getElementById("log");
+const log = (msg) => { logBox.textContent += msg + "\n"; };
+
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+document.getElementById("go").onclick = async () => {
+  logBox.textContent = "";
+  const difficulty = document.getElementById("difficulty").value;
+  const challenge = await (await fetch(`/pow/challenge?difficulty=${difficulty}`)).json();
+  log(`Challenge: salt=${challenge.salt}, difficulty=${challenge.difficulty}`);
+  log("Solving...");
+
+  const target = "0".repeat(challenge.difficulty);
+  const start = performance.now();
+  let nonce = 0;
+  while (!(await sha256hex(challenge.salt + nonce)).startsWith(target)) nonce++;
+  const seconds = (performance.now() - start) / 1000;
+  log(`Solved: nonce=${nonce} after ${nonce + 1} hashes in ${seconds.toFixed(2)} s`);
+
+  const res = await fetch("/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      customer_id: 1, restaurant_id: 2,
+      items: [{ menu_item_id: 3, quantity: 1 }],
+      pow: { ...challenge, nonce },
+    }),
+  });
+  log(`Server replied ${res.status}: ${JSON.stringify(await res.json())}`);
+};
+</script>
+</body>
+</html>
